@@ -1,0 +1,24 @@
+tabs:
+  main:
+    display: Assistant
+    sections:
+      -
+        fields:
+          -
+            handle: connection
+            field:
+              type: devium_assistant_connection
+              display: 'devium-assistant::messages.connection.title'
+              instructions: 'devium-assistant::messages.connection.help'
+          -
+            handle: guidelines
+            field:
+              type: textarea
+              display: 'devium-assistant::messages.settings.guidelines'
+              instructions: 'devium-assistant::messages.settings.guidelines_help'
+          -
+            handle: daily_messages
+            field:
+              type: integer
+              display: 'devium-assistant::messages.settings.daily_messages'
+              instructions: 'devium-assistant::messages.settings.daily_messages_help'
