@@ -11,6 +11,12 @@ tabs:
               display: 'devium-assistant::messages.connection.title'
               instructions: 'devium-assistant::messages.connection.help'
           -
+            handle: chat_apps
+            field:
+              type: devium_assistant_chat_apps
+              display: 'devium-assistant::messages.chat_apps.title'
+              instructions: 'devium-assistant::messages.chat_apps.help'
+          -
             handle: guidelines
             field:
               type: textarea

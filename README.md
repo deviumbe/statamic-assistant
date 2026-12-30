@@ -10,7 +10,7 @@ An AI chat for editors. "Change this title on that page", "add a question to the
 - Also in Telegram and Slack, with buttons to apply or dismiss
 - Works with Claude, OpenAI, Gemini, Mistral and OpenRouter, with your own API key
 - English and Dutch
-- No database, queue or build step needed
+- No database, queue or build step needed. Sites that keep their content in a database with Statamic's Eloquent Driver work too
 
 ## Requirements
 
@@ -55,21 +55,16 @@ Give roles the permission **Use the assistant**. Super users always have it. Wri
 
 The AI has no tools to publish, delete, or reach users, form submissions or settings. It has the rights of the user who is signed in. All values are checked against the blueprint before saving.
 
-## Telegram
+## Telegram and Slack
 
-1. Create a bot with @BotFather.
-2. Fill in `DEVIUM_ASSISTANT_TELEGRAM_TOKEN` and `DEVIUM_ASSISTANT_TELEGRAM_BOT` (the name without @).
-3. Deploy, or run `php artisan config:cache`. Then run `php please devium-assistant:telegram` on the server. This needs a public https address in `APP_URL`.
-4. Every user connects their own account on the chat screen.
+Optional, for a site with a public https address. A super user connects the app once under **Addons › Devium Assistant**:
 
-## Slack
+- **Telegram:** make a bot with @BotFather and paste its token. The add-on finds the name of the bot and registers the address by itself.
+- **Slack:** press *Create Slack app*. Slack opens with every setting filled in. Install the app in the workspace, then paste the bot token and the signing secret. If Slack asks for it, press *Verify* next to the Request URL.
 
-1. Create an app at api.slack.com/apps ("From scratch") for your workspace.
-2. Under **OAuth & Permissions**, add the bot scopes `chat:write`, `im:history` and `files:read`.
-3. Under **App Home**, turn on the Messages tab and allow people to send messages from it.
-4. Install the app in the workspace. Copy the bot token (`xoxb-…`) to `DEVIUM_ASSISTANT_SLACK_TOKEN`, and the signing secret under **Basic Information** to `DEVIUM_ASSISTANT_SLACK_SIGNING_SECRET`. Deploy, or run `php artisan config:cache`.
-5. Only now fill in `https://YOUR-SITE/!/devium-assistant/webhook/slack` under both **Event Subscriptions** (with the bot event `message.im`) and **Interactivity & Shortcuts**. Slack checks the address straight away, so the site needs the keys first.
-6. Reinstall the app if Slack asks for it. Every user connects their own account on the chat screen.
+After that, every editor links their own account on the **Assistant** page with a one-time code. They keep their own rights.
+
+Rather use `.env`? Set `DEVIUM_ASSISTANT_TELEGRAM_TOKEN` and run `php please devium-assistant:telegram`, or set `DEVIUM_ASSISTANT_SLACK_TOKEN` and `DEVIUM_ASSISTANT_SLACK_SIGNING_SECRET`. What is in `.env` always wins. Behind a tunnel or proxy, set `DEVIUM_ASSISTANT_PUBLIC_URL`.
 
 Only private messages are answered. Both need PHP-FPM or FrankenPHP, because the answer is made after the webhook has been confirmed.
 

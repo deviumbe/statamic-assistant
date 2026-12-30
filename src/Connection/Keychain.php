@@ -46,6 +46,14 @@ class Keychain
         return $this->read()[$name] ?? null;
     }
 
+    /** Something that is not secret, such as the name of a bot. */
+    public function note(string $name, ?string $value): void
+    {
+        $data = $this->read();
+        $data[$name] = $value;
+        $this->write(array_filter($data, fn ($v) => $v !== null));
+    }
+
     public function choose(string $provider, ?string $model): void
     {
         $data = $this->read();

@@ -3,6 +3,7 @@
 namespace Devium\Assistant\Commands;
 
 use Devium\Assistant\Channels\Channel;
+use Devium\Assistant\Connection\ChatApps;
 use Illuminate\Console\Command;
 use Statamic\Console\RunsInPlease;
 
@@ -17,15 +18,15 @@ class ConnectTelegram extends Command
     public function handle()
     {
         $telegram = Channel::enabled()['telegram'] ?? null;
-        $url = route('statamic.devium-assistant.webhook', 'telegram');
+        $url = app(ChatApps::class)->webhook('telegram');
 
         if (! $telegram) {
-            $this->error('Fill in DEVIUM_ASSISTANT_TELEGRAM_TOKEN first.');
+            $this->error('Connect Telegram under Addons > Devium Assistant, or fill in DEVIUM_ASSISTANT_TELEGRAM_TOKEN first.');
 
             return 1;
         }
         if (! str_starts_with($url, 'https://')) {
-            $this->error("Telegram needs a public https address, but APP_URL gives {$url}");
+            $this->error("Telegram needs a public https address, but the site gives {$url}");
 
             return 1;
         }

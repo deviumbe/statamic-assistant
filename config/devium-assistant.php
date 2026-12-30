@@ -88,7 +88,9 @@ return [
     // Conversations and their PDFs are removed after this many days.
     'retention_days' => 30,
 
-    // Chat apps. A channel is on as soon as its keys are filled in.
+    // Chat apps can be connected by a super user under Addons, or here. What is set here wins.
+    // "public_url" is only needed when the outside address differs from the site, such as with a tunnel.
+    'public_url' => env('DEVIUM_ASSISTANT_PUBLIC_URL'),
     'telegram' => [
         'token' => env('DEVIUM_ASSISTANT_TELEGRAM_TOKEN'),
         'bot' => env('DEVIUM_ASSISTANT_TELEGRAM_BOT'), // the name of the bot, without @

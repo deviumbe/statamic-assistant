@@ -96,6 +96,14 @@ class Links
         });
     }
 
+    public function forgetChannel(string $channel): void
+    {
+        $this->update(function (&$data) use ($channel) {
+            $data['links'] = array_filter($data['links'], fn ($l) => $l['channel'] !== $channel);
+            $data['codes'] = array_filter($data['codes'], fn ($c) => $c['channel'] !== $channel);
+        });
+    }
+
     /** Chat apps deliver some messages twice. True only the first time. */
     public function firstTime(string $channel, string $eventId): bool
     {

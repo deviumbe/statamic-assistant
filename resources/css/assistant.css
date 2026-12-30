@@ -122,6 +122,12 @@
 .da-good { color: var(--da-ok); }
 .da-bad { color: var(--da-bad); }
 
+.da-app + .da-app { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--da-line); }
+.da-app header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-bottom: 8px; font-size: 15px; }
+.da-app ol { list-style: decimal; padding-inline-start: 20px; margin: 0 0 12px; }
+.da-app ol li { margin-bottom: 4px; }
+.da-badge.da-on { background: var(--da-okbg); color: var(--da-ok); }
+
 @media (max-width: 800px) {
     .da-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
     .da-page aside { border: 0; border-bottom: 1px solid var(--da-line); padding: 0 0 8px; max-height: 170px; }

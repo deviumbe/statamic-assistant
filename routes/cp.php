@@ -1,6 +1,7 @@
 <?php
 
 use Devium\Assistant\Http\ChatController;
+use Devium\Assistant\Http\ChatAppsController;
 use Devium\Assistant\Http\ConnectionController;
 use Illuminate\Support\Facades\Route;
 use Statamic\Http\Middleware\CP\RequireElevatedSession;
@@ -22,4 +23,10 @@ Route::prefix('assistant/connection')->name('devium-assistant.connection.')->gro
     Route::get('/', [ConnectionController::class, 'show'])->name('show');
     Route::post('/', [ConnectionController::class, 'update'])->middleware([RequireElevatedSession::class, 'throttle:10,1'])->name('update');
     Route::delete('{provider}', [ConnectionController::class, 'destroy'])->middleware(RequireElevatedSession::class)->name('destroy');
+});
+
+Route::prefix('assistant/chat-apps')->name('devium-assistant.chat-apps.')->group(function () {
+    Route::get('/', [ChatAppsController::class, 'show'])->name('show');
+    Route::post('{app}', [ChatAppsController::class, 'update'])->middleware([RequireElevatedSession::class, 'throttle:10,1'])->name('update');
+    Route::delete('{app}', [ChatAppsController::class, 'destroy'])->middleware(RequireElevatedSession::class)->name('destroy');
 });

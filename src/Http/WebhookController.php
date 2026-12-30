@@ -11,7 +11,18 @@ class WebhookController
 {
     public function __invoke(Request $request, string $channel)
     {
-        $channel = Channel::enabled()[$channel] ?? abort(404);
+        $name = $channel;
+        $channel = Channel::enabled()[$channel] ?? null;
+
+        // Slack checks the address while the app is being made, before its keys can be entered here.
+        if (! $channel && $name === 'slack' && $request->json('type') === 'url_verification') {
+            $challenge = (string) $request->json('challenge');
+            abort_unless(preg_match('/^[A-Za-z0-9._-]{1,200}$/', $challenge), 400);
+
+            return response()->json(['challenge' => $challenge]);
+        }
+
+        abort_unless($channel, 404);
         abort_unless($channel->verify($request), 403);
 
         if ($answer = $channel->handshake($request)) {

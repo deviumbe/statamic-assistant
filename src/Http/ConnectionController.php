@@ -92,6 +92,7 @@ class ConnectionController extends CpController
             'provider.*' => __('devium-assistant::messages.errors.unexpected'),
         ]);
         // Out of the request, so nothing that looks at it later can store it.
+        Redactor::hide(array_filter([$data['key'] ?? null]));
         $request->request->remove('key');
         $request->json()->remove('key');
         $provider = $data['provider'];

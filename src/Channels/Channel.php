@@ -2,6 +2,7 @@
 
 namespace Devium\Assistant\Channels;
 
+use Devium\Assistant\Connection\ChatApps;
 use Illuminate\Http\Request;
 
 abstract class Channel
@@ -18,9 +19,11 @@ abstract class Channel
     /** @return array<string, Channel> */
     public static function enabled(): array
     {
+        $apps = app(ChatApps::class);
+
         return array_filter([
-            'telegram' => config('devium-assistant.telegram.token') ? new Telegram(config('devium-assistant.telegram')) : null,
-            'slack' => config('devium-assistant.slack.token') && config('devium-assistant.slack.signing_secret') ? new Slack(config('devium-assistant.slack')) : null,
+            'telegram' => ($settings = $apps->settings('telegram')) ? new Telegram($settings) : null,
+            'slack' => ($settings = $apps->settings('slack')) ? new Slack($settings) : null,
         ]);
     }
 

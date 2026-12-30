@@ -358,13 +358,7 @@
         const c = Statamic.$config.get('deviumAssistantConnection'), t = c.text;
         if (!c.url) { root.append(el('p', {}, t.super)); return; }
 
-        async function call(method, path, body) {
-            await window.__STATAMIC__.core.requireElevatedSession();
-            const r = await fetch(c.url + path, { method, headers: { ...headers(), 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
-            const data = await r.json().catch(() => ({}));
-            if (!r.ok) throw new Error((data.errors && Object.values(data.errors)[0][0]) || data.message || t.failed);
-            return data;
-        }
+        const call = (...args) => secure(c.url, t.failed, ...args);
 
         const draw = (state, note) => {
             let current = state.providers.find((p) => p.name === state.provider);
@@ -418,20 +412,80 @@
         fetch(c.url, { headers: headers() }).then((r) => (r.ok ? r.json() : Promise.reject())).then((state) => draw(state)).catch(() => root.append(t.failed));
     }
 
-    function registerConnection() {
+    /** Sends something to a settings route, after the password was confirmed. */
+    async function secure(base, failed, method, path, body) {
+        await window.__STATAMIC__.core.requireElevatedSession();
+        const r = await fetch(base + path, { method, headers: { ...headers(), 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error((data.errors && Object.values(data.errors)[0][0]) || data.message || failed);
+        return data;
+    }
+
+    function chatAppsForm(root) {
+        const c = Statamic.$config.get('deviumAssistantChatApps'), t = c.text;
+        if (!c.url) { root.append(el('p', {}, t.super)); return; }
+
+        const block = (state, note) => {
+            const { app } = state, busy = [];
+            const node = el('section', { class: 'da-app' });
+            const result = el('p', { class: 'da-result ' + (note ? 'da-good' : ''), role: 'status' }, note || '');
+            const tell = (text, ok) => { result.textContent = text || ''; result.className = 'da-result ' + (ok ? 'da-good' : 'da-bad'); };
+            const field = (name, label) => {
+                const input = el('input', { id: `da-${app}-${name}`, type: 'password', autocomplete: 'new-password', spellcheck: 'false', 'data-name': name });
+                input.addEventListener('keydown', (e) => e.stopPropagation());
+                return [el('label', { for: input.id }, label), input];
+            };
+            const work = (what) => async () => {
+                busy.forEach((b) => { b.disabled = true; });
+                try { await what(); } catch (e) { tell(e && e.message ? e.message : ''); }
+                busy.forEach((b) => { b.disabled = false; });
+            };
+            const redraw = (data, message) => node.replaceWith(block(data.apps.find((a) => a.app === app), message));
+
+            const connect = el('button', { type: 'button', class: 'da-btn da-primary', onclick: work(async () => {
+                const body = {};
+                node.querySelectorAll('input').forEach((i) => { if (i.value.trim()) body[i.dataset.name] = i.value.trim(); });
+                tell(t.busy, true);
+                const answer = await secure(c.url, t.failed, 'POST', '/' + app, body);
+                redraw(answer.state, answer.message);
+            }) }, state.status === 'none' ? t.connect : t.again);
+            const disconnect = state.status === 'saved' ? el('button', { type: 'button', class: 'da-btn', onclick: work(async () => {
+                if (confirm(t.confirm)) redraw(await secure(c.url, t.failed, 'DELETE', '/' + app));
+            }) }, t.disconnect) : null;
+            busy.push(connect, ...(disconnect ? [disconnect] : []));
+
+            const help = app === 'telegram' ? ['https://t.me/BotFather', t.botfather] : [state.create, t.create];
+            node.append(
+                el('header', {}, el('strong', {}, t[app]), el('span', { class: 'da-badge' + (state.status === 'none' ? '' : ' da-on') }, t[state.status] + (state.name ? ' · ' + (app === 'telegram' ? '@' : '') + state.name : ''))),
+                ...(!state.public ? [el('p', { class: 'da-hint' }, t.not_public)] : [
+                    state.status === 'none' ? el('ol', {}, t[app + '_steps'].map((s) => el('li', {}, s))) : null,
+                    state.status === 'none' && help[0] ? el('a', { class: 'da-btn', href: help[0], target: '_blank', rel: 'noopener noreferrer' }, help[1]) : null,
+                    ...(state.status === 'env' ? [] : [...field('token', t['token_' + app]), ...(app === 'slack' ? field('signing_secret', t.secret_slack) : [])]),
+                    state.status === 'saved' ? el('p', { class: 'da-hint' }, t.keep) : null,
+                    el('div', { class: 'da-actions' }, connect, disconnect || ''),
+                ].filter(Boolean)), result);
+            return node;
+        };
+        fetch(c.url, { headers: headers() }).then((r) => (r.ok ? r.json() : Promise.reject())).then((s) => root.replaceChildren(...s.apps.map((a) => block(a)))).catch(() => root.append(t.failed));
+    }
+
+    function registerFieldtype(name, form) {
         const { h, onMounted, ref } = window.Vue;
-        Statamic.$components.register('devium_assistant_connection-fieldtype', {
+        Statamic.$components.register(name + '-fieldtype', {
             inheritAttrs: false,
             setup() {
                 const root = ref(null);
-                onMounted(() => connectionForm(root.value));
+                onMounted(() => form(root.value));
                 return () => h('div', { ref: root, class: 'da da-connection' });
             },
         });
     }
 
     Statamic.booting(() => {
-        if (Statamic.$config.get('deviumAssistantConnection')) registerConnection();
+        if (Statamic.$config.get('deviumAssistantConnection')) {
+            registerFieldtype('devium_assistant_connection', connectionForm);
+            registerFieldtype('devium_assistant_chat_apps', chatAppsForm);
+        }
         cfg = Statamic.$config.get('deviumAssistant');
         if (!cfg) return;
         T = cfg.text;

@@ -2,6 +2,7 @@
 
 namespace Devium\Assistant;
 
+use Devium\Assistant\Connection\ChatApps;
 use Devium\Assistant\Connection\Connection;
 use Devium\Assistant\Connection\Keychain;
 use Statamic\Facades\Addon;
@@ -27,6 +28,7 @@ class ServiceProvider extends AddonServiceProvider
 
         $this->app->bind(Keychain::class);
         $this->app->bind(Connection::class);
+        $this->app->bind(ChatApps::class);
     }
 
     public function bootAddon()
@@ -45,6 +47,11 @@ class ServiceProvider extends AddonServiceProvider
         Statamic::provideToScript(['deviumAssistantConnection' => fn () => User::current() ? [
             'url' => User::current()->isSuper() ? cp_route('devium-assistant.connection.show') : null,
             'text' => __('devium-assistant::messages.connection.ui', [], app()->getLocale()),
+        ] : null]);
+
+        Statamic::provideToScript(['deviumAssistantChatApps' => fn () => User::current() ? [
+            'url' => User::current()->isSuper() ? cp_route('devium-assistant.chat-apps.show') : null,
+            'text' => __('devium-assistant::messages.chat_apps.ui', [], app()->getLocale()),
         ] : null]);
 
         Statamic::provideToScript(['deviumAssistant' => fn () => User::current()?->can(self::PERMISSION) ? [

@@ -3,6 +3,7 @@
 namespace Devium\Assistant\Channels;
 
 use Devium\Assistant\Connection\Redactor;
+use Devium\Assistant\Refused;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -90,6 +91,19 @@ class Telegram extends Channel
         $response = $path ? Http::timeout(60)->get("{$this->config['api']}/file/bot{$this->config['token']}/{$path}") : null;
 
         return $response?->successful() && strlen($response->body()) <= $maxBytes ? $response->body() : null;
+    }
+
+    /** Checks the token and tells Telegram where to deliver messages. Returns the name of the bot. */
+    public function register(string $url): string
+    {
+        $bot = $this->call('getMe', [])['result']['username'] ?? throw new Refused(__('devium-assistant::messages.chat_apps.telegram_bad_token'));
+        $result = $this->call('setWebhook', ['url' => $url, 'secret_token' => $this->secret(), 'allowed_updates' => ['message', 'callback_query']]);
+
+        if (! ($result['ok'] ?? false)) {
+            throw new Refused(__('devium-assistant::messages.chat_apps.telegram_refused', ['reason' => Redactor::clean((string) ($result['description'] ?? '?'))]));
+        }
+
+        return $bot;
     }
 
     public function call(string $method, array $data): array

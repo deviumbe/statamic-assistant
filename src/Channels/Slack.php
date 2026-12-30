@@ -3,6 +3,7 @@
 namespace Devium\Assistant\Channels;
 
 use Devium\Assistant\Connection\Redactor;
+use Devium\Assistant\Refused;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -97,6 +98,22 @@ class Slack extends Channel
         $response = Http::timeout(60)->withToken($this->config['token'])->get($file['ref']);
 
         return $response->successful() && strlen($response->body()) <= $maxBytes ? $response->body() : null;
+    }
+
+    /** Checks the token and its rights. Returns the name of the workspace. */
+    public function check(array $scopes): string
+    {
+        $response = Http::timeout(20)->withToken($this->config['token'])->post("{$this->config['api']}/auth.test");
+
+        if (! $response->json('ok')) {
+            throw new Refused(__('devium-assistant::messages.chat_apps.slack_bad_token'));
+        }
+        $granted = array_map('trim', explode(',', (string) $response->header('X-OAuth-Scopes')));
+        if (array_filter($granted) && $missing = array_diff($scopes, $granted)) {
+            throw new Refused(__('devium-assistant::messages.chat_apps.slack_scopes', ['scopes' => implode(', ', $missing)]));
+        }
+
+        return (string) $response->json('team', 'Slack');
     }
 
     private function call(string $method, array $data): void
